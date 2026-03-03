@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAE · Carta Oferta — Conversor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Fraunces:ital,wght@0,400;0,700;1,400&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0c0c18;
+    --bg-panel:  #08080f;
+    --bg-input:  #0d0d20;
+    --border:    #1c1c36;
+    --border-hi: #2e2e5a;
+    --red:       #c0392b;
+    --red-dark:  #8e1a10;
+    --green:     #3fb950;
+    --gold:      #d4a017;
+    --text:      #c8c4bc;
+    --text-dim:  #555570;
+    --text-mid:  #8888aa;
+    --mono:      'JetBrains Mono', monospace;
+    --serif:     'Fraunces', Georgia, serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .logo-mark {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--red), var(--red-dark));
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+    box-shadow: 0 2px 12px rgba(192,57,43,0.4);
+  }
+
+  .logo-text { line-height: 1.2; }
+  .logo-title { color: #fff; font-size: 0.9rem; font-weight: 600; letter-spacing: 0.5px; }
+  .logo-sub   { color: var(--text-dim); font-size: 0.62rem; letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
+
+  #status-badge {
+    margin-left: auto;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 4px 13px;
+    border-radius: 20px;
+    border: 1px solid transparent;
+    transition: all 0.3s;
+    opacity: 0;
+  }
+  #status-badge.show { opacity: 1; }
+  #status-badge.loading { background: rgba(212,160,23,0.12); color: var(--gold);  border-color: rgba(212,160,23,0.3); }
+  #status-badge.done    { background: rgba(63,185,80,0.12);  color: var(--green); border-color: rgba(63,185,80,0.3); }
+  #status-badge.error   { background: rgba(192,57,43,0.12);  color: #f85149;      border-color: rgba(192,57,43,0.3); }
+
+  /* ── PANELS ── */
+  .panels {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .panel:first-child { border-right: 1px solid var(--border); }
+
+  .panel-header {
+    padding: 11px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    background: var(--bg-panel);
+  }
+
+  .panel-label {
+    color: var(--text-mid);
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .btn-ghost {
+    background: none;
+    border: 1px solid var(--border-hi);
+    color: var(--text-dim);
+    border-radius: 4px;
+    padding: 3px 11px;
+    font-size: 0.65rem;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+  .btn-ghost:hover { border-color: #444466; color: var(--text-mid); }
+
+  .btn-copy {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-hi);
+    color: var(--text-mid);
+    border-radius: 4px;
+    padding: 3px 13px;
+    font-size: 0.65rem;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .btn-copy:hover       { background: rgba(255,255,255,0.07); color: var(--text); }
+  .btn-copy.copied      { background: rgba(63,185,80,0.15); border-color: rgba(63,185,80,0.4); color: var(--green); }
+
+  /* ── TEXTAREA ── */
+  #input-text {
+    flex: 1;
+    background: var(--bg-input);
+    color: var(--text);
+    border: none;
+    outline: none;
+    resize: none;
+    padding: 20px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    line-height: 1.75;
+    min-height: 0;
+  }
+
+  #input-text::placeholder { color: #2a2a44; }
+
+  /* ── FOOTER BARS ── */
+  .panel-footer {
+    padding: 11px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    background: var(--bg-panel);
+  }
+
+  .char-count { color: var(--text-dim); font-size: 0.65rem; }
+
+  .btn-convert {
+    background: linear-gradient(135deg, var(--red), var(--red-dark));
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 26px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-family: var(--mono);
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    box-shadow: 0 2px 12px rgba(192,57,43,0.3);
+  }
+  .btn-convert:hover   { box-shadow: 0 3px 18px rgba(192,57,43,0.5); transform: translateY(-1px); }
+  .btn-convert:active  { transform: translateY(0); }
+  .btn-convert:disabled {
+    background: #1e1e30;
+    color: #333;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .btn-copy-big {
+    background: linear-gradient(135deg, var(--red), var(--red-dark));
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 26px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-family: var(--mono);
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .btn-copy-big.copied {
+    background: linear-gradient(135deg, #238636, #1a6b28);
+    box-shadow: 0 2px 12px rgba(35,134,54,0.3);
+  }
+  .btn-copy-big:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ── OUTPUT AREA ── */
+  #output-area {
+    flex: 1;
+    overflow: auto;
+    background: var(--bg-panel);
+    min-height: 0;
+    position: relative;
+  }
+
+  #output-pre {
+    margin: 0;
+    padding: 20px;
+    color: #7ee787;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-all;
+    display: none;
+  }
+
+  #output-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  #output-placeholder .ph-icon {
+    font-size: 2.5rem;
+    opacity: 0.06;
+    font-family: var(--serif);
+  }
+
+  #output-placeholder .ph-text {
+    color: #2a2a44;
+    font-size: 0.72rem;
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  /* ── SPINNER ── */
+  #spinner {
+    display: none;
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+    background: var(--bg-panel);
+  }
+  #spinner.show { display: flex; }
+
+  .spin-ring {
+    width: 38px; height: 38px;
+    border: 3px solid var(--border);
+    border-top-color: var(--red);
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .spin-text { color: #444466; font-size: 0.7rem; }
+
+  /* ── ERROR ── */
+  #error-box {
+    display: none;
+    padding: 24px;
+    color: #f85149;
+    font-size: 0.75rem;
+    line-height: 1.7;
+  }
+  #error-box.show { display: block; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2a2a44; border-radius: 10px; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: #238636;
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 100;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    .panels { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    .panel:first-child { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="logo-mark">P</div>
+    <div class="logo-text">
+      <div class="logo-title">PAE · Carta Oferta</div>
+      <div class="logo-sub">Conversor Word → FormAssembly</div>
+    </div>
+    <div id="status-badge">●&nbsp; <span id="status-text"></span></div>
+  </header>
+
+  <div class="panels">
+
+    <!-- INPUT -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-label">// texto del word</span>
+        <button class="btn-ghost" onclick="limpiar()">limpiar</button>
+      </div>
+      <textarea
+        id="input-text"
+        placeholder="Pegá acá el texto completo de la carta oferta desde Word.
+
+Incluí los dos cuerpos de texto con las variables ${values.tfa_XX} tal como aparecen en el documento.
+
+Luego presioná CONVERTIR →"
+        oninput="actualizarContador()"
+      ></textarea>
+      <div class="panel-footer">
+        <span class="char-count" id="char-count">0 caracteres</span>
+        <button class="btn-convert" id="btn-convert" onclick="convertir()" disabled>
+          Convertir →
+        </button>
+      </div>
+    </div>
+
+    <!-- OUTPUT -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-label">// script formassembly</span>
+        <button class="btn-copy" id="btn-copy-top" onclick="copiar()" style="display:none;">copiar</button>
+      </div>
+      <div id="output-area">
+        <div id="output-placeholder">
+          <div class="ph-icon">&lt;/&gt;</div>
+          <div class="ph-text">El script generado aparecerá acá</div>
+        </div>
+        <div id="spinner">
+          <div class="spin-ring"></div>
+          <div class="spin-text">Procesando carta oferta...</div>
+        </div>
+        <div id="error-box"></div>
+        <pre id="output-pre"></pre>
+      </div>
+      <div class="panel-footer" id="output-footer" style="display:none;">
+        <span class="char-count" id="output-char-count"></span>
+        <button class="btn-copy-big" id="btn-copy-big" onclick="copiar()">Copiar script</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast">✓ Copiado al portapapeles</div>
+
+<script>
+const SYSTEM_PROMPT = `Sos un asistente especializado en convertir texto de cartas oferta al formato HTML requerido por un script de FormAssembly.
+
+El script tiene esta estructura fija que NUNCA se modifica:
+
+<script>
+  window.addEventListener("load", (event) => {
+
+    const arrIds = [4, 6, 8, 41, 5, 3, 43, 10, 45, 12, 47, 52, 54, 62, 58, 60, 64, 71];
+    const values = {};
+
+    function armarListaValores() {
+      for (let id of arrIds) {
+        let auxId = \\\`tfa_\\\${id}\\\`;
+        let element = document.getElementById(auxId);
+        element.hidden = true;
+        values[auxId] = element.value;
+      }
+    }
+
+    function boldCuotaN(text) {
+      return text.replace(/(CUOTA N° \\\\d+):/g, '<strong>$1</strong>:');
+    }
+
+    armarListaValores();
+
+    let textoCuotas = document.getElementById("tfa_66").value.split(";");
+    textoCuotas = textoCuotas.map(textCuota => boldCuotaN(textCuota.trim()));
+    textoCuotas = textoCuotas.join("<br/>");
+
+    // ── SECCIÓN 1: tfa_1
+    document.getElementById("tfa_1").innerHTML = \\\`[TFA_1_HTML]\\\`;
+
+    // ── SECCIÓN 2: tfa_51
+    document.getElementById("tfa_51").innerHTML = \\\`[TFA_51_HTML]\\\`;
+
+  });
+<\/script>
+
+REGLAS DE CONVERSIÓN HTML:
+- Estilo base spans: background-color: transparent; color: rgb(0, 0, 0); font-family: &quot;Times New Roman&quot;, serif; font-size: 11pt;
+- Estilo base li: font-size: 11pt; color: rgb(0, 0, 0); background-color: transparent; font-family: serif;
+- Párrafo normal: <p style="text-align: justify;"><span style="[base]">texto</span></p>
+- Título artículo: <p style="text-align: justify;"><strong style="[base]">Artículo N - TITULO</strong></p>
+- Negrita inline: <strong style="[base]">texto</strong>
+- Cursiva inline: <em style="[base]">texto</em>
+- Subrayado: <u style="[base]">texto</u>
+- Lista numerada: <ol> con <li style="text-align: justify;"><span style="[base li]">texto</span></li>
+- Lista viñetas: <ul> con <li style="text-align: justify;"><span style="[base]">texto</span></li>
+- Línea en blanco: <p><br></p>
+- NUNCA usar h1/h2/h3/h4/h5/h6 excepto para la fecha del encabezado
+- Fecha: <h4 style="text-align: right;"><span style="[base]">Buenos Aires, \\\${values.tfa_4}</span></h4>
+
+VARIABLES — incluirlas literalmente con sintaxis \\\${values.tfa_XX}:
+tfa_4=fecha, tfa_41=referencia, tfa_5=nombre empresa, tfa_52=alias proveedor,
+tfa_6=domicilio, tfa_58=ciudad, tfa_3=programa, tfa_43=objetivo,
+tfa_10=duración letras, tfa_45=duración números, tfa_12=monto numérico,
+tfa_47=monto letras, tfa_71=datos bancarios, tfa_54=contacto PAE,
+tfa_60=tel proveedor, tfa_62=contacto nombre, tfa_64=contacto apellido
+Para cuotas usar: \\\${textoCuotas}
+
+ESTRUCTURA:
+- SECCIÓN 1 (tfa_1): encabezado hasta fin del Artículo 3 - PRESUPUESTO
+- SECCIÓN 2 (tfa_51): Artículo 4 - FORMA DE PAGO hasta el final
+- NO agregar <br> extra al final de tfa_1 ni al inicio de tfa_51
+- Los títulos de artículos NO llevan <p><br></p> antes de ellos — el espacio lo da el párrafo anterior
+
+Devolver ÚNICAMENTE el script completo sin explicaciones, sin markdown, sin bloques de código.
+Empezar con <script> y terminar con <\/script>.`;
+
+let outputText = "";
+
+function actualizarContador() {
+  const val = document.getElementById("input-text").value;
+  document.getElementById("char-count").textContent =
+    val.length > 0 ? val.length.toLocaleString() + " caracteres" : "0 caracteres";
+  document.getElementById("btn-convert").disabled = !val.trim();
+}
+
+function setStatus(state, text) {
+  const badge = document.getElementById("status-badge");
+  const stxt  = document.getElementById("status-text");
+  badge.className = "show " + state;
+  stxt.textContent = text;
+}
+
+function showSpinner(show) {
+  document.getElementById("spinner").className = show ? "show" : "";
+}
+
+function limpiar() {
+  document.getElementById("input-text").value = "";
+  document.getElementById("char-count").textContent = "0 caracteres";
+  document.getElementById("btn-convert").disabled = true;
+  document.getElementById("output-pre").style.display = "none";
+  document.getElementById("output-pre").textContent = "";
+  document.getElementById("output-placeholder").style.display = "flex";
+  document.getElementById("error-box").className = "";
+  document.getElementById("output-footer").style.display = "none";
+  document.getElementById("btn-copy-top").style.display = "none";
+  document.getElementById("status-badge").className = "";
+  outputText = "";
+}
+
+async function convertir() {
+  const input = document.getElementById("input-text").value.trim();
+  if (!input) return;
+
+  // UI: loading state
+  document.getElementById("btn-convert").disabled = true;
+  document.getElementById("output-placeholder").style.display = "none";
+  document.getElementById("output-pre").style.display = "none";
+  document.getElementById("error-box").className = "";
+  document.getElementById("output-footer").style.display = "none";
+  document.getElementById("btn-copy-top").style.display = "none";
+  showSpinner(true);
+  setStatus("loading", "Procesando...");
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 16000,
+        system: SYSTEM_PROMPT,
+        messages: [{
+          role: "user",
+          content: "Convertí el siguiente texto de carta oferta al script HTML de FormAssembly:\n\n" + input
+        }]
+      })
+    });
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+
+    outputText = data.content
+      .filter(b => b.type === "text")
+      .map(b => b.text)
+      .join("");
+
+    // Show output
+    showSpinner(false);
+    const pre = document.getElementById("output-pre");
+    pre.textContent = outputText;
+    pre.style.display = "block";
+    document.getElementById("output-footer").style.display = "flex";
+    document.getElementById("btn-copy-top").style.display = "block";
+    document.getElementById("output-char-count").textContent =
+      outputText.length.toLocaleString() + " caracteres";
+    setStatus("done", "Script generado");
+
+  } catch (err) {
+    showSpinner(false);
+    const errBox = document.getElementById("error-box");
+    errBox.className = "show";
+    errBox.innerHTML = "<strong>Error:</strong> " + err.message;
+    setStatus("error", "Error");
+  } finally {
+    document.getElementById("btn-convert").disabled = false;
+  }
+}
+
+function copiar() {
+  if (!outputText) return;
+  navigator.clipboard.writeText(outputText).then(() => {
+    // Top button
+    const topBtn = document.getElementById("btn-copy-top");
+    topBtn.textContent = "✓ copiado";
+    topBtn.classList.add("copied");
+    setTimeout(() => { topBtn.textContent = "copiar"; topBtn.classList.remove("copied"); }, 2500);
+    // Big button
+    const bigBtn = document.getElementById("btn-copy-big");
+    bigBtn.textContent = "✓ Copiado!";
+    bigBtn.classList.add("copied");
+    setTimeout(() => { bigBtn.textContent = "Copiar script"; bigBtn.classList.remove("copied"); }, 2500);
+    // Toast
+    const toast = document.getElementById("toast");
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2500);
+  });
+}
+
+// Enter no hace submit accidental
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) convertir();
+});
+</script>
+</body>
+</html>
